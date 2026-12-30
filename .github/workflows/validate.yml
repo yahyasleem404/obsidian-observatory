@@ -1,0 +1,32 @@
+name: Validate theme
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate manifest and theme files
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(Path("manifest.json").read_text(encoding="utf-8"))
+          required = ("name", "version", "minAppVersion", "author", "authorUrl", "description")
+          missing = [key for key in required if not manifest.get(key)]
+          if missing:
+              raise SystemExit(f"Missing manifest fields: {', '.join(missing)}")
+          if not Path("theme.css").is_file() or not Path("theme.css").read_text(encoding="utf-8").strip():
+              raise SystemExit("theme.css is missing or empty")
+          if manifest["version"] != "0.1.0":
+              raise SystemExit("Unexpected theme version")
+          print(f"Validated {manifest['name']} {manifest['version']}")
+          PY
